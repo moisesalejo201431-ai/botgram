@@ -1,0 +1,10 @@
+{
+  "name": "BotGram",
+  "short_name": "BotGram",
+  "description": "Plataforma web de bots y chats en tiempo real",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0e1621",
+  "theme_color": "#17212b"
+}

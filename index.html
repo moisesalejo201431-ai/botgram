@@ -1,0 +1,1232 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#17212b">
+<title>BotGram</title>
+<style>
+  :root {
+    --bg-main: #0e1621;
+    --bg-sec: #17212b;
+    --bg-hover: #202b36;
+    --accent: #5288c1;
+    --accent-btn: #2b5278;
+    --msg-out: #2b5278;
+    --msg-in: #182533;
+    --text-main: #f5f5f5;
+    --text-muted: #7f91a4;
+    --danger: #e53935;
+    --success: #4caf50;
+    --border: #101921;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--bg-main); color: var(--text-main); height: 100dvh; overflow: hidden; display: flex; flex-direction: column; }
+
+  #auth-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding: 20px; background: var(--bg-main); overflow-y: auto; }
+  .auth-box { background: var(--bg-sec); padding: 26px 22px; border-radius: 16px; width: 100%; max-width: 390px; box-shadow: 0 8px 24px rgba(0,0,0,0.45); }
+  .auth-logo { text-align: center; margin-bottom: 18px; }
+  .auth-logo .circle { width: 64px; height: 64px; background: var(--accent); border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 32px; margin-bottom: 10px; }
+  .auth-logo h1 { font-size: 22px; font-weight: 700; }
+  .auth-logo p { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+  .tabs { display: flex; margin-bottom: 16px; background: var(--bg-main); border-radius: 10px; padding: 4px; }
+  .tab { flex: 1; text-align: center; padding: 8px; font-size: 14px; font-weight: 600; border-radius: 8px; cursor: pointer; color: var(--text-muted); transition: 0.2s; }
+  .tab.active { background: var(--accent-btn); color: #fff; }
+  .input-group { margin-bottom: 13px; }
+  .input-group label { display: block; font-size: 12px; color: var(--text-muted); margin-bottom: 5px; }
+  .input-group input { width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid #243447; background: var(--bg-main); color: #fff; font-size: 14px; outline: none; }
+  .input-group input:focus { border-color: var(--accent); }
+  .val-hint { font-size: 11px; margin-top: 4px; min-height: 15px; }
+  .val-ok { color: var(--success); }
+  .val-err { color: var(--danger); }
+  .btn-primary { width: 100%; padding: 12px; border: none; border-radius: 10px; background: var(--accent); color: #fff; font-size: 15px; font-weight: 600; cursor: pointer; margin-top: 6px; }
+  .btn-primary:active { opacity: 0.85; }
+
+  #app-screen { display: none; height: 100%; flex-direction: column; position: relative; }
+  .topbar { background: var(--bg-sec); height: 56px; display: flex; align-items: center; padding: 0 10px; gap: 8px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  .icon-btn { background: none; border: none; color: var(--text-main); font-size: 20px; cursor: pointer; padding: 6px; border-radius: 50%; display: flex; align-items: center; justify-content: center; }
+  .icon-btn:active { background: var(--bg-hover); }
+  .topbar-title { flex: 1; overflow: hidden; }
+  .topbar-title h2 { font-size: 17px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topbar-title span { font-size: 11px; color: var(--text-muted); display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sync-pill { font-size: 11px; padding: 5px 10px; border-radius: 14px; background: rgba(76,175,80,0.2); color: #a5d6a7; border: 1px solid rgba(76,175,80,0.5); cursor: pointer; white-space: nowrap; }
+
+  #search-bar { display: none; background: var(--bg-sec); padding: 8px 12px; border-bottom: 1px solid var(--border); align-items: center; gap: 8px; }
+  #search-bar input { flex: 1; background: var(--bg-main); border: 1px solid #243447; color: #fff; padding: 9px 12px; border-radius: 18px; font-size: 14px; outline: none; }
+  #search-bar input:focus { border-color: var(--accent); }
+  .search-section-title { padding: 8px 14px; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--accent); background: #111a24; letter-spacing: 0.5px; }
+
+  #chat-list-view { flex: 1; overflow-y: auto; }
+  .chat-item { display: flex; align-items: center; padding: 12px 14px; gap: 12px; border-bottom: 1px solid var(--border); cursor: pointer; transition: 0.15s; }
+  .chat-item:active { background: var(--bg-hover); }
+  .avatar { width: 48px; height: 48px; border-radius: 50%; background: var(--accent-btn); display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px; color: #fff; flex-shrink: 0; overflow: hidden; object-fit: cover; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .chat-info { flex: 1; overflow: hidden; }
+  .chat-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+  .chat-name { font-weight: 600; font-size: 15px; display: flex; align-items: center; gap: 6px; }
+  .badge-bot { background: var(--accent-btn); color: #8ab4f8; font-size: 10px; padding: 2px 5px; border-radius: 4px; font-weight: 700; }
+  .badge-user { background: rgba(76, 175, 80, 0.18); color: #a5d6a7; font-size: 10px; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
+  .badge-status { font-size: 10px; padding: 2px 6px; border-radius: 10px; }
+  .st-on { background: rgba(76, 175, 80, 0.2); color: var(--success); }
+  .st-off { background: rgba(229, 57, 53, 0.2); color: var(--danger); }
+  .chat-last { font-size: 13px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #chat-room-view { display: none; flex-direction: column; height: 100%; background: var(--bg-main); }
+  .bot-banner { width: 100%; height: 90px; background: linear-gradient(135deg, #1e3c72, #2a5298); object-fit: cover; display: none; flex-shrink: 0; }
+  .messages-box { flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 10px 13px; border-radius: 14px; font-size: 14px; line-height: 1.42; word-wrap: break-word; position: relative; }
+  .msg-in { background: var(--msg-in); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg-out { background: var(--msg-out); align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg-time { font-size: 10px; color: rgba(255,255,255,0.55); text-align: right; margin-top: 4px; }
+  .inline-kb { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+  .inline-btn { background: rgba(82, 136, 193, 0.22); border: 1px solid rgba(82, 136, 193, 0.45); color: #8ab4f8; padding: 9px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; text-align: center; cursor: pointer; }
+  .inline-btn:active { background: rgba(82, 136, 193, 0.4); }
+  .inline-btn.danger { border-color: rgba(229,57,53,0.5); color: #ff8a80; background: rgba(229,57,53,0.15); }
+  .inline-btn.success { border-color: rgba(76,175,80,0.5); color: #a5d6a7; background: rgba(76,175,80,0.18); }
+
+  .token-box { background: #0b1219; padding: 8px 10px; border-radius: 8px; font-family: monospace; font-size: 12px; color: #8ab4f8; word-break: break-all; margin: 6px 0; border: 1px dashed #2b5278; }
+
+  .input-bar { background: var(--bg-sec); padding: 8px 10px; display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--border); flex-shrink: 0; }
+  .input-bar input[type="text"] { flex: 1; background: var(--bg-main); border: none; color: #fff; padding: 11px 14px; border-radius: 20px; font-size: 14px; outline: none; }
+  .send-btn { background: var(--accent); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; font-size: 17px; cursor: pointer; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+  #drawer-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 50; }
+  #drawer { position: fixed; top: 0; left: -280px; width: 270px; height: 100%; background: var(--bg-sec); z-index: 51; transition: 0.25s; display: flex; flex-direction: column; }
+  #drawer.open { left: 0; }
+  .drawer-header { padding: 22px 16px; background: var(--accent-btn); }
+  .drawer-header .avatar { width: 54px; height: 54px; margin-bottom: 10px; background: var(--bg-main); }
+  .drawer-header h3 { font-size: 16px; }
+  .drawer-header p { font-size: 12px; color: #cfe2ff; margin-top: 2px; }
+  .id-pill { display: inline-block; background: rgba(0,0,0,0.3); padding: 4px 9px; border-radius: 12px; font-size: 12px; margin-top: 8px; cursor: pointer; }
+  .drawer-item { padding: 14px 18px; font-size: 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-bottom: 1px solid var(--border); }
+  .drawer-item:active { background: var(--bg-hover); }
+
+  #toast { position: fixed; bottom: 75px; left: 50%; transform: translateX(-50%); background: rgba(25, 38, 52, 0.95); color: #fff; padding: 9px 16px; border-radius: 20px; font-size: 13px; z-index: 100; display: none; border: 1px solid var(--accent); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div id="auth-screen">
+  <div class="auth-box">
+    <div class="auth-logo">
+      <div class="circle">🤖</div>
+      <h1>BotGram</h1>
+      <p>Plataforma Web de Bots y Chats en Tiempo Real</p>
+    </div>
+    <div class="tabs">
+      <div class="tab active" id="tab-reg" onclick="switchAuthTab('reg')">Crear Cuenta</div>
+      <div class="tab" id="tab-log" onclick="switchAuthTab('log')">Iniciar Sesión</div>
+    </div>
+
+    <div id="form-reg">
+      <div class="input-group">
+        <label>Correo electrónico</label>
+        <input type="email" id="reg-email" placeholder="ejemplo@correo.com">
+      </div>
+      <div class="input-group">
+        <label>Nombre de usuario (sin espacios ni emojis)</label>
+        <input type="text" id="reg-user" placeholder="themoyshop" oninput="validateRegUser()">
+        <div class="val-hint" id="user-hint"></div>
+      </div>
+      <div class="input-group">
+        <label>Contraseña (más de 5 caracteres)</label>
+        <input type="password" id="reg-pass" placeholder="••••••">
+      </div>
+      <button class="btn-primary" onclick="registerUser()">Crear Cuenta y Generar 🆔</button>
+    </div>
+
+    <div id="form-log" style="display:none;">
+      <div class="input-group">
+        <label>Usuario o Correo</label>
+        <input type="text" id="log-user" placeholder="@usuario o correo">
+      </div>
+      <div class="input-group">
+        <label>Contraseña</label>
+        <input type="password" id="log-pass" placeholder="••••••">
+      </div>
+      <button class="btn-primary" onclick="loginUser()">Entrar a BotGram</button>
+    </div>
+  </div>
+</div>
+
+<div id="app-screen">
+  <div id="list-container" style="display:flex; flex-direction:column; height:100%;">
+    <div class="topbar">
+      <button class="icon-btn" onclick="toggleDrawer()">☰</button>
+      <div class="topbar-title">
+        <h2>BotGram</h2>
+        <span id="header-user-info">Conectado</span>
+      </div>
+      <button class="icon-btn" title="Buscar usuarios y bots" onclick="toggleSearch()">🔍</button>
+      <button class="sync-pill" id="sync-btn" onclick="syncNow()">🟢 En Vivo</button>
+    </div>
+
+    <div id="search-bar">
+      <input type="text" id="search-input" placeholder="Buscar @usuario, ID o bot..." oninput="renderChatList()">
+      <button class="icon-btn" onclick="clearSearch()">✕</button>
+    </div>
+
+    <div id="chat-list-view"></div>
+  </div>
+
+  <div id="chat-room-view">
+    <div class="topbar">
+      <button class="icon-btn" onclick="closeChat()">←</button>
+      <div class="avatar" id="room-avatar" style="width:38px; height:38px; font-size:15px;"></div>
+      <div class="topbar-title">
+        <h2 id="room-name">Bot</h2>
+        <span id="room-sub">@bot</span>
+      </div>
+    </div>
+    <img id="room-banner" class="bot-banner" alt="Banner">
+    <div class="messages-box" id="messages-box"></div>
+    <div class="input-bar">
+      <button class="icon-btn" title="Adjuntar archivo o imagen" onclick="triggerUpload()">📎</button>
+      <input type="file" id="hidden-file" style="display:none;" multiple onchange="handleFileUpload(event)">
+      <input type="text" id="msg-input" placeholder="Escribe un mensaje..." onkeypress="if(event.key==='Enter') sendMessage()">
+      <button class="send-btn" onclick="sendMessage()">➤</button>
+    </div>
+  </div>
+</div>
+
+<div id="drawer-overlay" onclick="toggleDrawer()"></div>
+<div id="drawer">
+  <div class="drawer-header">
+    <div class="avatar" id="drawer-avatar">U</div>
+    <h3 id="drawer-username">@usuario</h3>
+    <p id="drawer-email">correo@ejemplo.com</p>
+    <div class="id-pill" id="drawer-id" onclick="copyText(currentUser.id, '🆔 Copiado')">🆔 00000000</div>
+  </div>
+  <div class="drawer-item" onclick="openChat('create'); toggleDrawer();">🤖 Abrir @create</div>
+  <div class="drawer-item" onclick="toggleDrawer(); openSearchWithFocus();">🔍 Buscar usuarios y bots</div>
+  <div class="drawer-item" onclick="syncNow(); toggleDrawer();">🟢 Sincronizar ahora</div>
+  <div class="drawer-item" style="color:var(--danger);" onclick="logout()">🚪 Cerrar Sesión</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const STORAGE_KEY = 'botgram_rt_db_v3';
+const DEFAULT_FIREBASE_URL = 'https://botgram-live-default-rtdb.firebaseio.com';
+
+let db = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+  users: [],
+  bots: [],
+  chats: {}
+};
+let currentUser = JSON.parse(localStorage.getItem('botgram_session_v3')) || null;
+let activeChatId = null;
+let flowState = null;
+
+const bc = ('BroadcastChannel' in window) ? new BroadcastChannel('botgram_live_channel_v3') : null;
+if (bc) {
+  bc.onmessage = (ev) => {
+    if (ev.data && ev.data.type === 'db_update' && ev.data.payload) {
+      db.users = ev.data.payload.users || db.users;
+      db.bots = ev.data.payload.bots || db.bots;
+      if (ev.data.payload.chats) {
+        db.chats = Object.assign({}, db.chats, ev.data.payload.chats);
+      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+      refreshLiveViews();
+    }
+  };
+}
+
+function getDmThreadKey(u1, u2) {
+  return 'dm_' + [String(u1), String(u2)].sort().join('_');
+}
+
+function refreshLiveViews() {
+  if (!currentUser) return;
+  if (!activeChatId) {
+    renderChatList();
+  } else if (activeChatId.startsWith('user_')) {
+    const targetId = activeChatId.replace('user_', '');
+    const targetUser = db.users.find(u => String(u.id) === String(targetId));
+    if (targetUser) {
+      document.getElementById('room-name').textContent = '@' + targetUser.username;
+      document.getElementById('room-sub').textContent = 'Chat directo • 🆔 ' + targetUser.id;
+    }
+    renderMessages();
+  } else if (activeChatId !== 'create') {
+    const bot = db.bots.find(b => b.id === activeChatId);
+    if (!bot) {
+      closeChat();
+      showToast('🗑️ El bot fue eliminado');
+    } else {
+      document.getElementById('room-name').textContent = bot.name;
+      document.getElementById('room-sub').textContent = '@' + bot.username + ' • ' + (bot.active ? 'En línea' : 'Desconectado');
+      document.getElementById('room-avatar').innerHTML = bot.avatar ? '<img src="' + bot.avatar + '">' : bot.name[0].toUpperCase();
+      const banner = document.getElementById('room-banner');
+      if (bot.banner) { banner.src = bot.banner; banner.style.display = 'block'; }
+      else { banner.style.display = 'none'; }
+    }
+  }
+}
+
+async function saveDB() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  if (bc) {
+    bc.postMessage({ type: 'db_update', payload: { users: db.users, bots: db.bots, chats: db.chats } });
+  }
+  if (DEFAULT_FIREBASE_URL) {
+    try {
+      const cleanUrl = DEFAULT_FIREBASE_URL.replace(/\/$/, '') + '/botgram_state.json';
+      await fetch(cleanUrl, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ users: db.users, bots: db.bots, chats: db.chats, updatedAt: Date.now() })
+      });
+    } catch (e) {}
+  }
+}
+
+async function syncFromCloud() {
+  if (!DEFAULT_FIREBASE_URL) return;
+  try {
+    const cleanUrl = DEFAULT_FIREBASE_URL.replace(/\/$/, '') + '/botgram_state.json';
+    const res = await fetch(cleanUrl, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data && (Array.isArray(data.users) || Array.isArray(data.bots) || data.chats)) {
+      const nextUsers = data.users || [];
+      const nextBots = data.bots || [];
+      const nextChats = data.chats || {};
+      const changed =
+        JSON.stringify(db.users) !== JSON.stringify(nextUsers) ||
+        JSON.stringify(db.bots) !== JSON.stringify(nextBots) ||
+        JSON.stringify(db.chats) !== JSON.stringify(nextChats);
+      if (changed) {
+        db.users = nextUsers;
+        db.bots = nextBots;
+        db.chats = nextChats;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+        refreshLiveViews();
+      }
+    }
+  } catch (e) {}
+}
+
+function syncNow() {
+  syncFromCloud();
+  showToast('🟢 Sincronizado en tiempo real');
+}
+
+window.addEventListener('storage', (e) => {
+  if (e.key === STORAGE_KEY && e.newValue) {
+    const parsed = JSON.parse(e.newValue);
+    db.users = parsed.users || [];
+    db.bots = parsed.bots || [];
+    db.chats = parsed.chats || {};
+    refreshLiveViews();
+  }
+});
+
+setInterval(syncFromCloud, 1500);
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  setTimeout(() => t.style.display = 'none', 2500);
+}
+
+function copyText(txt, label) {
+  const msgLabel = label || 'Copiado';
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(txt).then(() => showToast('✅ ' + msgLabel)).catch(() => showToast('✅ ' + msgLabel));
+  } else {
+    showToast('✅ ' + msgLabel);
+  }
+}
+
+function hasEmoji(str) {
+  for (let i = 0; i < str.length; i++) {
+    const code = str.codePointAt(i);
+    if (!code) continue;
+    if (code >= 0x1F300 && code <= 0x1FAFF) return true;
+    if (code >= 0x2600 && code <= 0x27BF) return true;
+    if (code > 0xFFFF) i++;
+  }
+  return false;
+}
+
+function switchAuthTab(tab) {
+  document.getElementById('tab-reg').classList.toggle('active', tab === 'reg');
+  document.getElementById('tab-log').classList.toggle('active', tab === 'log');
+  document.getElementById('form-reg').style.display = tab === 'reg' ? 'block' : 'none';
+  document.getElementById('form-log').style.display = tab === 'log' ? 'block' : 'none';
+}
+
+function validateRegUser() {
+  const val = document.getElementById('reg-user').value.replace(/^@/, '');
+  const hint = document.getElementById('user-hint');
+  if (!val) { hint.textContent = ''; return false; }
+  if (/\s/.test(val)) { hint.textContent = '❌ No puede contener espacios'; hint.className = 'val-hint val-err'; return false; }
+  if (hasEmoji(val)) { hint.textContent = '❌ No puede contener emojis'; hint.className = 'val-hint val-err'; return false; }
+  if (db.users.some(u => u.username.toLowerCase() === val.toLowerCase())) {
+    hint.textContent = '❌ Este usuario ya está en uso, elige otro'; hint.className = 'val-hint val-err'; return false;
+  }
+  hint.textContent = '✅ Usuario disponible (@' + val + ')'; hint.className = 'val-hint val-ok';
+  return true;
+}
+
+async function registerUser() {
+  await syncFromCloud();
+  const email = document.getElementById('reg-email').value.trim();
+  const username = document.getElementById('reg-user').value.trim().replace(/^@/, '');
+  const pass = document.getElementById('reg-pass').value;
+
+  if (!email || !email.includes('@')) return showToast('⚠️ Ingresa un correo válido');
+  if (!validateRegUser()) return showToast('⚠️ Nombre de usuario inválido o ya ocupado');
+  if (pass.length <= 5) return showToast('⚠️ La contraseña debe tener más de 5 caracteres');
+
+  const newId = String(Math.floor(10000000 + Math.random() * 90000000));
+  const user = { id: newId, email, username, pass };
+  db.users.push(user);
+  await saveDB();
+  loginSuccess(user);
+}
+
+async function loginUser() {
+  await syncFromCloud();
+  const uInput = document.getElementById('log-user').value.trim().replace(/^@/, '').toLowerCase();
+  const pass = document.getElementById('log-pass').value;
+  const user = db.users.find(u => (u.username.toLowerCase() === uInput || u.email.toLowerCase() === uInput) && u.pass === pass);
+  if (!user) return showToast('❌ Usuario, correo o contraseña incorrectos');
+  loginSuccess(user);
+}
+
+function loginSuccess(user) {
+  currentUser = user;
+  localStorage.setItem('botgram_session_v3', JSON.stringify(user));
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app-screen').style.display = 'flex';
+  document.getElementById('header-user-info').textContent = '@' + user.username + ' • 🆔 ' + user.id;
+  document.getElementById('drawer-avatar').textContent = user.username[0].toUpperCase();
+  document.getElementById('drawer-username').textContent = '@' + user.username;
+  document.getElementById('drawer-email').textContent = user.email;
+  document.getElementById('drawer-id').textContent = '🆔 ' + user.id + ' (Toca para copiar)';
+  renderChatList();
+  syncFromCloud();
+}
+
+function logout() {
+  localStorage.removeItem('botgram_session_v3');
+  currentUser = null;
+  activeChatId = null;
+  toggleDrawer();
+  document.getElementById('app-screen').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+}
+
+function toggleDrawer() {
+  const d = document.getElementById('drawer');
+  const o = document.getElementById('drawer-overlay');
+  const isOpen = d.classList.contains('open');
+  d.classList.toggle('open', !isOpen);
+  o.style.display = isOpen ? 'none' : 'block';
+}
+
+function toggleSearch() {
+  const bar = document.getElementById('search-bar');
+  const isVisible = bar.style.display === 'flex';
+  bar.style.display = isVisible ? 'none' : 'flex';
+  if (!isVisible) {
+    document.getElementById('search-input').focus();
+  } else {
+    clearSearch();
+  }
+}
+
+function openSearchWithFocus() {
+  document.getElementById('search-bar').style.display = 'flex';
+  document.getElementById('search-input').focus();
+}
+
+function clearSearch() {
+  document.getElementById('search-input').value = '';
+  document.getElementById('search-bar').style.display = 'none';
+  renderChatList();
+}
+
+function renderChatList() {
+  const list = document.getElementById('chat-list-view');
+  const query = (document.getElementById('search-input').value || '').trim().replace(/^@/, '').toLowerCase();
+  list.innerHTML = '';
+
+  const matchingBots = db.bots.filter(b =>
+    !query || b.name.toLowerCase().includes(query) || b.username.toLowerCase().includes(query)
+  );
+
+  const otherUsers = db.users.filter(u => String(u.id) !== String(currentUser.id));
+  const matchingUsers = otherUsers.filter(u =>
+    !query || u.username.toLowerCase().includes(query) || String(u.id).includes(query)
+  );
+
+  const showCreate = !query || 'create'.includes(query);
+
+  if (showCreate || matchingBots.length > 0) {
+    const botHdr = document.createElement('div');
+    botHdr.className = 'search-section-title';
+    botHdr.textContent = '🤖 Bots';
+    list.appendChild(botHdr);
+
+    if (showCreate) {
+      const createItem = document.createElement('div');
+      createItem.className = 'chat-item';
+      createItem.onclick = () => openChat('create');
+      createItem.innerHTML =
+        '<div class="avatar" style="background:#2b5278;">⚙️</div>' +
+        '<div class="chat-info">' +
+          '<div class="chat-top"><span class="chat-name">create <span class="badge-bot">BOT</span></span></div>' +
+          '<div class="chat-last">Toca para usar /start, /Create o /Mi bot</div>' +
+        '</div>';
+      list.appendChild(createItem);
+    }
+
+    matchingBots.forEach(bot => {
+      const item = document.createElement('div');
+      item.className = 'chat-item';
+      item.onclick = () => openChat(bot.id);
+      const avHtml = bot.avatar ? '<img src="' + bot.avatar + '">' : bot.name[0].toUpperCase();
+      const statusBadge = bot.active
+        ? '<span class="badge-status st-on">Activo</span>'
+        : '<span class="badge-status st-off">Apagado</span>';
+      item.innerHTML =
+        '<div class="avatar">' + avHtml + '</div>' +
+        '<div class="chat-info">' +
+          '<div class="chat-top"><span class="chat-name">' + bot.name + ' <span class="badge-bot">BOT</span></span>' + statusBadge + '</div>' +
+          '<div class="chat-last">@' + bot.username + ' • ' + (bot.active ? 'En línea' : 'Sin iniciar') + '</div>' +
+        '</div>';
+      list.appendChild(item);
+    });
+  }
+
+  if (matchingUsers.length > 0) {
+    const usrHdr = document.createElement('div');
+    usrHdr.className = 'search-section-title';
+    usrHdr.textContent = '💬 Usuarios (Chat Directo)';
+    list.appendChild(usrHdr);
+
+    matchingUsers.forEach(u => {
+      const threadKey = getDmThreadKey(currentUser.id, u.id);
+      const msgs = db.chats[threadKey] || [];
+      const lastMsg = msgs.length ? msgs[msgs.length - 1].text : 'Toca para iniciar chat con @' + u.username;
+
+      const item = document.createElement('div');
+      item.className = 'chat-item';
+      item.onclick = () => openChat('user_' + u.id);
+      item.innerHTML =
+        '<div class="avatar" style="background:#1f4e3d;">' + u.username[0].toUpperCase() + '</div>' +
+        '<div class="chat-info">' +
+          '<div class="chat-top"><span class="chat-name">@' + u.username + ' <span class="badge-user">USUARIO</span></span></div>' +
+          '<div class="chat-last">' + lastMsg + '</div>' +
+        '</div>';
+      list.appendChild(item);
+    });
+  }
+
+  if (list.children.length === 0) {
+    list.innerHTML = '<div style="padding:24px; text-align:center; color:var(--text-muted); font-size:13px;">No se encontraron usuarios ni bots con "' + query + '".</div>';
+  }
+}
+
+function openChat(chatId) {
+  activeChatId = chatId;
+  flowState = null;
+  document.getElementById('list-container').style.display = 'none';
+  document.getElementById('chat-room-view').style.display = 'flex';
+
+  const banner = document.getElementById('room-banner');
+  const avatar = document.getElementById('room-avatar');
+  banner.style.display = 'none';
+
+  if (chatId === 'create') {
+    document.getElementById('room-name').textContent = 'create';
+    document.getElementById('room-sub').textContent = 'Bot de Creación y Gestión • @create';
+    avatar.innerHTML = '⚙️';
+    const key = currentUser.id + '_create';
+    if (!db.chats[key]) {
+      db.chats[key] = [];
+      pushBotMsg('create', '👋 ¡Bienvenido a **create**! Envía `/start` para ver los comandos.');
+    }
+  } else if (chatId.startsWith('user_')) {
+    const targetId = chatId.replace('user_', '');
+    const targetUser = db.users.find(u => String(u.id) === String(targetId));
+    if (!targetUser) return closeChat();
+    document.getElementById('room-name').textContent = '@' + targetUser.username;
+    document.getElementById('room-sub').textContent = 'Chat entre usuarios • 🆔 ' + targetUser.id;
+    avatar.innerHTML = targetUser.username[0].toUpperCase();
+  } else {
+    const bot = db.bots.find(b => b.id === chatId);
+    if (!bot) return closeChat();
+    document.getElementById('room-name').textContent = bot.name;
+    document.getElementById('room-sub').textContent = '@' + bot.username + ' • ' + (bot.active ? 'En línea' : 'Desconectado');
+    avatar.innerHTML = bot.avatar ? '<img src="' + bot.avatar + '">' : bot.name[0].toUpperCase();
+    if (bot.banner) { banner.src = bot.banner; banner.style.display = 'block'; }
+    const bKey = currentUser.id + '_' + chatId;
+    if (!db.chats[bKey]) {
+      db.chats[bKey] = [];
+      if (bot.active && bot.parsedPresentation) {
+        pushBotMsg(chatId, bot.parsedPresentation);
+      }
+    }
+  }
+
+  renderMessages();
+}
+
+function closeChat() {
+  activeChatId = null;
+  flowState = null;
+  document.getElementById('chat-room-view').style.display = 'none';
+  document.getElementById('list-container').style.display = 'flex';
+  renderChatList();
+}
+
+function getCurrentStorageKey(chatId) {
+  if (chatId.startsWith('user_')) {
+    const targetId = chatId.replace('user_', '');
+    return getDmThreadKey(currentUser.id, targetId);
+  }
+  return currentUser.id + '_' + chatId;
+}
+
+function pushBotMsg(chatId, htmlText, buttons) {
+  const btns = buttons || [];
+  const key = getCurrentStorageKey(chatId);
+  if (!db.chats[key]) db.chats[key] = [];
+  db.chats[key].push({
+    from: 'bot',
+    text: htmlText,
+    buttons: btns,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  });
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(db));
+  if (activeChatId === chatId) renderMessages();
+}
+
+async function pushUserMsg(chatId, text) {
+  const key = getCurrentStorageKey(chatId);
+  if (!db.chats[key]) db.chats[key] = [];
+  db.chats[key].push({
+    from: 'user',
+    senderId: currentUser.id,
+    senderUsername: currentUser.username,
+    text: text,
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  });
+  await saveDB();
+  if (activeChatId === chatId) renderMessages();
+}
+
+function renderMessages() {
+  const box = document.getElementById('messages-box');
+  const key = getCurrentStorageKey(activeChatId);
+  const msgs = db.chats[key] || [];
+  box.innerHTML = '';
+
+  msgs.forEach(m => {
+    const isMine = m.senderId ? String(m.senderId) === String(currentUser.id) : m.from === 'user';
+    const div = document.createElement('div');
+    div.className = 'msg ' + (isMine ? 'msg-out' : 'msg-in');
+    let formatted = m.text
+      .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+      .replace(/`(.*?)`/g, '<code>$1</code>')
+      .replace(/\n/g, '<br>');
+
+    const prefix = (!isMine && activeChatId.startsWith('user_') && m.senderUsername)
+      ? '<div style="font-size:11px; color:#8ab4f8; font-weight:700; margin-bottom:2px;">@' + m.senderUsername + '</div>'
+      : '';
+
+    div.innerHTML = prefix + '<div>' + formatted + '</div>';
+
+    if (m.buttons && m.buttons.length > 0) {
+      const kb = document.createElement('div');
+      kb.className = 'inline-kb';
+      m.buttons.forEach(b => {
+        const btn = document.createElement('div');
+        btn.className = 'inline-btn ' + (b.style || '');
+        btn.textContent = b.label;
+        btn.onclick = () => handleInlineAction(b.action, b.payload);
+        kb.appendChild(btn);
+      });
+      div.appendChild(kb);
+    }
+
+    const tm = document.createElement('div');
+    tm.className = 'msg-time';
+    tm.textContent = m.time;
+    div.appendChild(tm);
+    box.appendChild(div);
+  });
+  box.scrollTop = box.scrollHeight;
+}
+
+function generateToken50() {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-';
+  let res = '';
+  for (let i = 0; i < 50; i++) res += chars.charAt(Math.floor(Math.random() * chars.length));
+  return res;
+}
+
+async function sendMessage(overrideText) {
+  const input = document.getElementById('msg-input');
+  const text = (overrideText !== undefined && overrideText !== null ? overrideText : input.value).trim();
+  if (!text) return;
+  if (overrideText === undefined || overrideText === null) input.value = '';
+
+  await pushUserMsg(activeChatId, text);
+
+  if (activeChatId === 'create') {
+    processCreateBot(text);
+  } else if (!activeChatId.startsWith('user_')) {
+    processCustomBot(activeChatId, text);
+  }
+}
+
+async function processCreateBot(text) {
+  const cmd = text.toLowerCase();
+
+  if (cmd === '/start') {
+    flowState = null;
+    return pushBotMsg('create', '🤖 **Menú de create**\nElige una opción:', [
+      { label: '➕ /Create', action: 'cmd', payload: '/Create' },
+      { label: '🤖 /Mi bot', action: 'cmd', payload: '/Mi bot' }
+    ]);
+  }
+
+  if (cmd === '/create') {
+    flowState = { step: 'CREATE_NAME' };
+    return pushBotMsg('create', '📝 Envía el **nombre** de tu bot (máximo **40 caracteres**):');
+  }
+
+  if (cmd === '/mi bot') {
+    await syncFromCloud();
+    flowState = null;
+    const myBots = db.bots.filter(b => b.admins.includes(currentUser.username));
+    if (myBots.length === 0) {
+      return pushBotMsg('create', '📭 No tienes bots creados ni administrados todavía.', [
+        { label: '➕ Crear bot (/Create)', action: 'cmd', payload: '/Create' }
+      ]);
+    }
+    const btns = myBots.map(b => ({
+      label: '🤖 ' + b.name + ' (@' + b.username + ')',
+      action: 'select_bot',
+      payload: b.id
+    }));
+    return pushBotMsg('create', '📂 **Tus bots:**\nToca un bot para gestionar:', btns);
+  }
+
+  if (!flowState) {
+    return pushBotMsg('create', 'Envía `/start` para ver `/Create` y `/Mi bot`.');
+  }
+
+  if (flowState.step === 'CREATE_NAME') {
+    if (text.length > 40) {
+      return pushBotMsg('create', '❌ Máximo **40 caracteres** (enviaste ' + text.length + '). Envía otro nombre:');
+    }
+    flowState = { step: 'CREATE_USER', name: text };
+    return pushBotMsg('create', '✅ Nombre guardado.\n\nAhora envía el **@usuario** del bot:\n• Letras, números y caracteres especiales (`_`)\n• Sin espacios ni emojis\n• Debe terminar obligatoriamente en **`bot`**');
+  }
+
+  if (flowState.step === 'CREATE_USER') {
+    await syncFromCloud();
+    const uname = text.replace(/^@/, '');
+    if (/\s/.test(uname) || hasEmoji(uname)) {
+      return pushBotMsg('create', '❌ Sin espacios ni emojis. Envía otro `@usuario`:');
+    }
+    if (!uname.toLowerCase().endsWith('bot') || uname.length <= 3) {
+      return pushBotMsg('create', '❌ Debe terminar en **`bot`** (ejemplo: `mi_tienda_bot`). Inténtalo de nuevo:');
+    }
+    if (db.bots.some(b => b.username.toLowerCase() === uname.toLowerCase())) {
+      return pushBotMsg('create', '❌ Ese `@usuario` ya está ocupado. Envía otro:');
+    }
+
+    const token = generateToken50();
+    const newBot = {
+      id: 'bot_' + Date.now(),
+      name: flowState.name,
+      username: uname,
+      token: token,
+      owner: currentUser.username,
+      admins: [currentUser.username],
+      active: false,
+      avatar: null,
+      banner: null,
+      files: [],
+      vars: {},
+      externalApprovedAt: null
+    };
+    db.bots.push(newBot);
+    await saveDB();
+    flowState = null;
+
+    return pushBotMsg('create',
+      '🎉 **Bot creado**\n\n' +
+      '🤖 **Nombre:** ' + newBot.name + '\n' +
+      '🔗 **Usuario:** @' + newBot.username + '\n' +
+      '🔑 **Token (50 caracteres):**\n<div class="token-box">' + token + '</div>\n' +
+      '🔇 *El bot está apagado y no responderá hasta que lo inicies en `/Mi bot`.*',
+      [
+        { label: '📋 Copiar Token', action: 'copy_token', payload: token },
+        { label: '⚙️ Ir a /Mi bot', action: 'cmd', payload: '/Mi bot' }
+      ]
+    );
+  }
+
+  if (flowState.step === 'FILL_VARS') {
+    const bot = db.bots.find(b => b.id === flowState.botId);
+    text.split('\n').forEach(line => {
+      const idx = line.indexOf('=');
+      if (idx > -1) {
+        const k = line.slice(0, idx).trim();
+        const v = line.slice(idx + 1).trim();
+        if (k) bot.vars[k] = v;
+      }
+    });
+    await saveDB();
+    checkExternalAndActivate(bot);
+    return;
+  }
+
+  if (flowState.step === 'ADD_ADMIN') {
+    await syncFromCloud();
+    const bot = db.bots.find(b => b.id === flowState.botId);
+    const target = text.replace(/^@/, '').trim();
+    const userExists = db.users.find(u => u.username.toLowerCase() === target.toLowerCase());
+    if (!userExists) {
+      return pushBotMsg('create', '❌ El usuario **@' + target + '** no existe. Envía un usuario registrado:');
+    }
+    if (!bot.admins.includes(userExists.username)) {
+      bot.admins.push(userExists.username);
+      await saveDB();
+    }
+    flowState = null;
+    return pushBotMsg('create', '✅ **@' + userExists.username + '** añadido como admin de **' + bot.name + '**. Ya le aparece en su `/Mi bot` con los mismos permisos.', [
+      { label: '🔙 Volver al bot', action: 'select_bot', payload: bot.id }
+    ]);
+  }
+}
+
+async function handleInlineAction(action, payload) {
+  if (action === 'cmd') return sendMessage(payload);
+  if (action === 'copy_token') return copyText(payload, 'Token copiado');
+
+  if (action === 'select_bot') {
+    await syncFromCloud();
+    const bot = db.bots.find(b => b.id === payload);
+    if (!bot) return showToast('Bot no encontrado');
+    flowState = null;
+    const lock = bot.active ? '' : '🔒 ';
+
+    const btns = [
+      { label: lock + 'Cambiar foto de perfil', action: 'set_avatar', payload: bot.id },
+      { label: lock + 'Cambiar banner', action: 'set_banner', payload: bot.id },
+      { label: lock + 'Cambiar token / copiarlo', action: 'token_menu', payload: bot.id },
+      { label: lock + 'Eliminar bot', action: 'delete_bot', payload: bot.id, style: 'danger' },
+      { label: lock + 'Añadir admin', action: 'add_admin', payload: bot.id },
+      { label: lock + 'Actualizar bot', action: 'update_bot_list', payload: bot.id },
+      { label: bot.active ? '✅ Bot Iniciado (Subir archivos)' : '🚀 Iniciar bot', action: 'start_bot', payload: bot.id, style: 'success' }
+    ];
+
+    const stText = bot.active
+      ? '🟢 Estado: **Activo**'
+      : '🔴 Estado: **Apagado** (Toca **Iniciar bot** para activar)';
+
+    return pushBotMsg('create', '⚙️ **' + bot.name + '** (@' + bot.username + ')\n' + stText, btns);
+  }
+
+  if (action === 'start_bot') {
+    flowState = { step: 'UPLOAD_START_FILES', botId: payload, stagedFiles: [] };
+    return pushBotMsg('create', '📂 Toca **📎** y envía el **primer archivo** del bot:');
+  }
+
+  if (action === 'add_more_file') {
+    if (!flowState || flowState.step !== 'UPLOAD_START_FILES') {
+      flowState = { step: 'UPLOAD_START_FILES', botId: payload, stagedFiles: [] };
+    }
+    return pushBotMsg('create', '📎 Toca **📎** y envía el **siguiente archivo** del bot:');
+  }
+
+  if (action === 'finish_bot_files') {
+    const targetBot = db.bots.find(b => b.id === payload);
+    if (!targetBot) return showToast('Bot no encontrado');
+    if (flowState && flowState.stagedFiles && flowState.stagedFiles.length > 0) {
+      targetBot.files = flowState.stagedFiles.slice();
+      await saveDB();
+    }
+    if (!targetBot.files || targetBot.files.length === 0) {
+      return pushBotMsg('create', '⚠️ Primero envía al menos un archivo tocando **📎**.');
+    }
+    flowState = null;
+    analyzeBotFiles(targetBot);
+    return;
+  }
+
+  if (action === 'approve_external') {
+    const bot = db.bots.find(b => b.id === payload);
+    bot.externalApprovedAt = Date.now();
+    bot.active = true;
+    await saveDB();
+    flowState = null;
+    return pushBotMsg('create', '✅ Responsabilidad aceptada (válida por **30 días**). **' + bot.name + '** ya está activo.', [
+      { label: '💬 Abrir chat del bot', action: 'open_bot_chat', payload: bot.id }
+    ]);
+  }
+
+  if (action === 'open_bot_chat') return openChat(payload);
+
+  const bot = db.bots.find(b => b.id === payload || (payload && payload.botId && b.id === payload.botId));
+  if (bot && !bot.active && ['set_avatar', 'set_banner', 'token_menu', 'delete_bot', 'add_admin', 'update_bot_list'].includes(action)) {
+    return pushBotMsg('create', '🔒 Primero inicia el bot con **Iniciar bot** y sube sus archivos.');
+  }
+
+  if (action === 'set_avatar') {
+    flowState = { step: 'UPLOAD_AVATAR', botId: bot.id };
+    return pushBotMsg('create', '🖼️ Envía la **foto de perfil** tocando **📎** (se cambiará en automático).');
+  }
+
+  if (action === 'set_banner') {
+    flowState = { step: 'UPLOAD_BANNER', botId: bot.id };
+    return pushBotMsg('create', '🏞️ Envía el **banner** tocando **📎** (se cambiará en automático).');
+  }
+
+  if (action === 'token_menu') {
+    return pushBotMsg('create',
+      '🔑 **Token de ' + bot.name + ' (50 chars):**\n<div class="token-box">' + bot.token + '</div>',
+      [
+        { label: '📋 Copiar Token', action: 'copy_token', payload: bot.token },
+        { label: '🔄 Cambiar Token', action: 'regen_token', payload: bot.id }
+      ]
+    );
+  }
+
+  if (action === 'regen_token') {
+    bot.token = generateToken50();
+    await saveDB();
+    return pushBotMsg('create',
+      '🔄 **Nuevo Token (50 chars):**\n<div class="token-box">' + bot.token + '</div>',
+      [{ label: '📋 Copiar Nuevo Token', action: 'copy_token', payload: bot.token }]
+    );
+  }
+
+  if (action === 'add_admin') {
+    flowState = { step: 'ADD_ADMIN', botId: bot.id };
+    return pushBotMsg('create', '👮 Envía el **@usuario** del nuevo admin:');
+  }
+
+  if (action === 'delete_bot') {
+    db.bots = db.bots.filter(b => b.id !== bot.id);
+    await saveDB();
+    flowState = null;
+    return pushBotMsg('create', '🗑️ Bot **' + bot.name + '** eliminado.');
+  }
+
+  if (action === 'update_bot_list') {
+    await syncFromCloud();
+    const myBots = db.bots.filter(b => b.admins.includes(currentUser.username));
+    const btns = myBots.map(b => ({
+      label: '🤖 ' + b.name + ' (@' + b.username + ')',
+      action: 'update_bot_files',
+      payload: b.id
+    }));
+    return pushBotMsg('create', '🔄 **Actualizar bot**\nElige el bot que vas a actualizar:', btns);
+  }
+
+  if (action === 'update_bot_files') {
+    if (!bot.files || bot.files.length === 0) {
+      return pushBotMsg('create', '📭 Este bot no tiene archivos guardados.');
+    }
+    const btns = bot.files.map((f, idx) => ({
+      label: '📄 ' + f.name,
+      action: 'update_pick_file',
+      payload: { botId: bot.id, fileIdx: idx }
+    }));
+    return pushBotMsg('create', '📂 **Archivos en ' + bot.name + ':**\nElige el archivo a reemplazar:', btns);
+  }
+
+  if (action === 'update_pick_file') {
+    const targetBot = db.bots.find(b => b.id === payload.botId);
+    const oldFile = targetBot.files[payload.fileIdx];
+    flowState = { step: 'UPLOAD_REPLACE_FILE', botId: targetBot.id, fileIdx: payload.fileIdx };
+    return pushBotMsg('create', '📤 Toca **📎** y envía el nuevo archivo para cambiar **`' + oldFile.name + '`**:');
+  }
+}
+
+function triggerUpload() {
+  document.getElementById('hidden-file').click();
+}
+
+function handleFileUpload(event) {
+  const files = Array.from(event.target.files);
+  event.target.value = '';
+  if (!files.length) return;
+
+  if (activeChatId !== 'create' || !flowState) {
+    pushUserMsg(activeChatId, '📎 ' + files.map(f => f.name).join(', '));
+    if (activeChatId !== 'create' && !activeChatId.startsWith('user_')) processCustomBot(activeChatId, '[archivo]');
+    return;
+  }
+
+  const bot = db.bots.find(b => b.id === flowState.botId);
+
+  if (flowState.step === 'UPLOAD_AVATAR') {
+    const reader = new FileReader();
+    reader.onload = async e => {
+      bot.avatar = e.target.result;
+      await saveDB();
+      flowState = null;
+      pushUserMsg('create', '🖼️ ' + files[0].name);
+      pushBotMsg('create', '✅ **Foto de perfil actualizada en automático** para **' + bot.name + '**.', [
+        { label: '🔙 Volver al bot', action: 'select_bot', payload: bot.id }
+      ]);
+    };
+    reader.readAsDataURL(files[0]);
+    return;
+  }
+
+  if (flowState.step === 'UPLOAD_BANNER') {
+    const reader = new FileReader();
+    reader.onload = async e => {
+      bot.banner = e.target.result;
+      await saveDB();
+      flowState = null;
+      pushUserMsg('create', '🏞️ ' + files[0].name);
+      pushBotMsg('create', '✅ **Banner actualizado en automático** para **' + bot.name + '**.', [
+        { label: '🔙 Volver al bot', action: 'select_bot', payload: bot.id }
+      ]);
+    };
+    reader.readAsDataURL(files[0]);
+    return;
+  }
+
+  if (flowState.step === 'UPLOAD_REPLACE_FILE') {
+    const f = files[0];
+    const reader = new FileReader();
+    reader.onload = async e => {
+      const oldName = bot.files[flowState.fileIdx].name;
+      bot.files[flowState.fileIdx] = { name: f.name, content: e.target.result };
+      await saveDB();
+      flowState = null;
+      pushUserMsg('create', '📄 ' + f.name);
+      pushBotMsg('create', '✅ **`' + oldName + '`** cambiado por **`' + f.name + '`**.', [
+        { label: '🔙 Volver al bot', action: 'select_bot', payload: bot.id }
+      ]);
+    };
+    reader.readAsText(f);
+    return;
+  }
+
+  if (flowState.step === 'UPLOAD_START_FILES') {
+    pushUserMsg('create', '📄 ' + files.map(f => f.name).join(', '));
+    let loaded = 0;
+    if (!flowState.stagedFiles) flowState.stagedFiles = [];
+
+    files.forEach(f => {
+      const reader = new FileReader();
+      reader.onload = async e => {
+        const existingIdx = flowState.stagedFiles.findIndex(item => item.name === f.name);
+        if (existingIdx > -1) {
+          flowState.stagedFiles[existingIdx] = { name: f.name, content: e.target.result };
+        } else {
+          flowState.stagedFiles.push({ name: f.name, content: e.target.result });
+        }
+        loaded++;
+        if (loaded === files.length) {
+          bot.files = flowState.stagedFiles.slice();
+          await saveDB();
+          const lista = flowState.stagedFiles.map((item, idx) => (idx + 1) + '. `' + item.name + '`').join('\n');
+          pushBotMsg('create',
+            '✅ **Archivo guardado en ' + bot.name + '** (' + flowState.stagedFiles.length + ' en total):\n' + lista + '\n\n¿Qué deseas hacer ahora?',
+            [
+              { label: '✅ Terminar bot', action: 'finish_bot_files', payload: bot.id, style: 'success' },
+              { label: '➕ Añadir archivo', action: 'add_more_file', payload: bot.id }
+            ]
+          );
+        }
+      };
+      reader.readAsText(f);
+    });
+  }
+}
+
+function extractBotDefinition(files) {
+  const fullCode = (files || []).map(f => f.content || '').join('\n');
+  const commands = {};
+  let welcomeMsg = null;
+
+  const hasExternalConn = /(https?:\/\/|requests\.|aiohttp|urllib|fetch\(|axios|webhook|cloudfunctions|googleapis)/i.test(fullCode);
+
+  const slashCmdMatches = fullCode.match(/\/[a-zA-Z0-9_]{2,24}/g) || [];
+  slashCmdMatches.forEach(raw => {
+    const key = raw.toLowerCase();
+    if (!commands[key] && !key.startsWith('/t.me') && !key.startsWith('/v1')) {
+      commands[key] = '✅ Comando `' + key + '` ejecutado.';
+    }
+  });
+
+  const handlerRegex = new RegExp('(?:CommandHandler|Command|bot\\.command|filters\\.command)\\s*\\(\\s*[\'"]([a-zA-Z0-9_]+)[\'"]', 'gi');
+  let hm;
+  while ((hm = handlerRegex.exec(fullCode)) !== null) {
+    const key = '/' + hm[1].toLowerCase();
+    if (!commands[key]) {
+      commands[key] = '✅ Comando `' + key + '` ejecutado.';
+    }
+  }
+
+  const varRegex = new RegExp('(?:WELCOME|PRESENTACION|BIENVENIDA|START_TEXT|WELCOME_MSG|PRESENTATION|_XENORA_HELP)\\s*[:=]\\s*(?:[\'"]{3}|f?[\'"])([\\s\\S]*?)(?:[\'"]{3}|[\'"])', 'i');
+  const varMatch = fullCode.match(varRegex);
+  if (varMatch && varMatch[1] && varMatch[1].trim()) {
+    welcomeMsg = varMatch[1].trim();
+    commands['/start'] = welcomeMsg;
+  }
+
+  // Si no hay mensaje de bienvenida pero sí conexión a servidores externos, aplicar predeterminados
+  if (!welcomeMsg && hasExternalConn) {
+    welcomeMsg = '🌐 **Bot conectado a servidor externo**\nBienvenido. Usa `/help` para ver los comandos disponibles.';
+    commands['/start'] = welcomeMsg;
+    if (!commands['/help']) {
+      commands['/help'] = '📋 **Comandos predeterminados:**\n• `/start` — Mensaje de bienvenida\n• `/help` — Lista de comandos\n• `/status` — Estado de conexión externa';
+    }
+    if (!commands['/status']) {
+      commands['/status'] = '🟢 Conexión con servidor externo activa y lista.';
+    }
+  }
+
+  const cmdKeys = Object.keys(commands);
+  if (!welcomeMsg && cmdKeys.length > 0) {
+    welcomeMsg = '🤖 Bot listo. Comandos disponibles:\n' + cmdKeys.map(c => '• `' + c + '`').join('\n');
+    if (!commands['/start']) commands['/start'] = welcomeMsg;
+  }
+
+  const finalCmds = Object.keys(commands);
+  return {
+    hasPresentation: Boolean(welcomeMsg),
+    hasCommands: finalCmds.length > 0,
+    welcomeMsg: welcomeMsg,
+    commands: commands
+  };
+}
+
+async function analyzeBotFiles(bot) {
+  const parsed = extractBotDefinition(bot.files || []);
+
+  if (!parsed.hasPresentation || !parsed.hasCommands) {
+    bot.active = false;
+    bot.files = [];
+    await saveDB();
+    flowState = null;
+
+    let faltante = [];
+    if (!parsed.hasPresentation) faltante.push('mensaje de presentación (`/start` o bienvenida)');
+    if (!parsed.hasCommands) faltante.push('comandos del bot');
+
+    return pushBotMsg('create',
+      '❌ **No se pudo crear/activar el bot ' + bot.name + '**\n\n' +
+      'Ninguno de los archivos enviados contiene el **' + faltante.join(' ni los ') + '**.\n' +
+      'El mensaje de presentación y los comandos deben venir definidos dentro del código de los archivos que subas.',
+      [
+        { label: '🔄 Volver a subir archivos', action: 'start_bot', payload: bot.id },
+        { label: '🔙 Volver al bot', action: 'select_bot', payload: bot.id }
+      ]
+    );
+  }
+
+  bot.parsedPresentation = parsed.welcomeMsg;
+  bot.parsedCommands = parsed.commands;
+  await saveDB();
+
+  const fullCode = bot.files.map(f => f.content).join('\n');
+  const emptyVars = [];
+  const regexVar = /^([A-Z0-9_]{2,})\s*=\s*(?:""|''|None|null|\[\]|\{\})\s*$/gm;
+  let match;
+  while ((match = regexVar.exec(fullCode)) !== null) {
+    if (!emptyVars.includes(match[1])) emptyVars.push(match[1]);
+  }
+
+  if (emptyVars.length > 0) {
+    flowState = { step: 'FILL_VARS', botId: bot.id };
+    const template = emptyVars.map(v => v + ' = ').join('\n');
+    return pushBotMsg('create',
+      '🧩 Campos vacíos detectados en **' + bot.name + '**. Rellena y envía:\n\n<div class="token-box">' + template.replace(/\n/g, '<br>') + '</div>'
+    );
+  }
+
+  checkExternalAndActivate(bot);
+}
+
+async function checkExternalAndActivate(bot) {
+  const fullCode = bot.files.map(f => f.content).join('\n');
+  const hasExternal = /(https?:\/\/|requests\.|aiohttp|urllib|fetch\(|axios|webhook)/i.test(fullCode);
+  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+  const needsConsent = hasExternal && (!bot.externalApprovedAt || (Date.now() - bot.externalApprovedAt) > thirtyDaysMs);
+
+  if (needsConsent) {
+    flowState = null;
+    return pushBotMsg('create',
+      '⚠️ **Conexión Externa (Renovación cada 30 días)**\n\n' +
+      'Este bot usa rutas o servidores externos. Se ejecutarán sus rutas, pero aceptas que **si ocurre una denuncia o reclamo legal, la plataforma no se hace responsable**.',
+      [{ label: '✅ Aceptar y encender bot', action: 'approve_external', payload: bot.id, style: 'success' }]
+    );
+  }
+
+  bot.active = true;
+  await saveDB();
+  flowState = null;
+  pushBotMsg('create',
+    '✅ **Bot ' + bot.name + ' encendido.** Ya puedes abrir su chat.',
+    [{ label: '💬 Abrir chat del bot', action: 'open_bot_chat', payload: bot.id }]
+  );
+}
+
+function processCustomBot(botId, text) {
+  const bot = db.bots.find(b => b.id === botId);
+  if (!bot || !bot.active) return;
+
+  const fullCode = bot.files.map(f => f.content).join('\n');
+  const hasExternal = /(https?:\/\/|requests\.|aiohttp|urllib|fetch\(|axios|webhook)/i.test(fullCode);
+  const thirtyDaysMs = 30 * 24 * 60 * 60 * 1000;
+  if (hasExternal && bot.externalApprovedAt && (Date.now() - bot.externalApprovedAt) > thirtyDaysMs) {
+    bot.active = false;
+    saveDB();
+    return pushBotMsg(bot.id, '⏳ Cumplió 30 días. Entra a `@create` -> `/Mi bot` -> **Iniciar bot** para renovar.');
+  }
+
+  setTimeout(() => {
+    const cmds = bot.parsedCommands || {};
+    const lowerText = text.toLowerCase();
+    let reply = '';
+
+    if (cmds[lowerText]) {
+      reply = cmds[lowerText];
+    } else if (lowerText === '/start' && bot.parsedPresentation) {
+      reply = bot.parsedPresentation;
+    } else {
+      const available = Object.keys(cmds);
+      reply = available.length
+        ? '❓ Comando no reconocido. Comandos disponibles en este bot:\n' + available.map(c => '• `' + c + '`').join('\n')
+        : '⚠️ Este bot no tiene comandos cargados.';
+    }
+
+    if (bot.vars) {
+      Object.entries(bot.vars).forEach(([k, v]) => {
+        reply = reply.replace(new RegExp('\\{' + k + '\\}', 'g'), v);
+      });
+    }
+
+    pushBotMsg(bot.id, reply);
+  }, 300);
+}
+
+if (DEFAULT_FIREBASE_URL) {
+  syncFromCloud();
+}
+if (currentUser) {
+  loginSuccess(currentUser);
+}
+</script>
+</body>
+</html>
